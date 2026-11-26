@@ -1196,7 +1196,7 @@ function animateStadium(dt){
   fans.instanceMatrix.needsUpdate=true;
  }
  flags.forEach((flag,i)=>{flag.rotation.y=Math.sin(stadiumAnimClock.time*2+i)*.18});
- if(phase%12===0 && ledCanvas && stadiumAnimClock.lastLedPhase!==phase){stadiumAnimClock.lastLedPhase=phase;ledAdIndex=(ledAdIndex+1)%ledMessages.length;ledPaint();}
+ if(phase%12===0 && ledCanvas && stadiumAnimClock.lastLedPhase!==phase){stadiumAnimClock.lastLedPhase=phase;ledAdIndex=(ledAdIndex+1)%ledMessages.length;ledPaint();if(ledTexture)ledTexture.needsUpdate=true;}
 if(ledTexture){ledTexture.offset.x-=dt*.16;}
 }
 
@@ -1347,7 +1347,7 @@ function animatePlayers(dt){
  d.limbs[0].rotation.x=-stride*.8;d.limbs[1].rotation.x=stride;
  d.limbs[2].rotation.x=stride*.8;d.limbs[3].rotation.x=-stride;
  d.kickTime=Math.max(0,d.kickTime-dt);
- if(d.kickTime>0){const k=Math.sin((.3-d.kickTime)/.3*Math.PI);d.limbs[1].rotation.x=-1.45*k;d.limbs[0].rotation.x=.42*k;d.limbs[2].rotation.x=-.4*k}
+ if(d.kickTime>0){const p=1-d.kickTime/.3,k=Math.sin(p*Math.PI);d.limbs[1].rotation.x=p<.25?.65*Math.sin(p/.25*Math.PI):-1.45*Math.sin((p-.25)/.75*Math.PI);d.limbs[0].rotation.x=.42*k;d.limbs[2].rotation.x=-.4*k;d.limbs[3].rotation.x=.25*k;}
  if(d.miniContactTime>0){
   d.miniContactTime=Math.max(0,d.miniContactTime-dt);
   const progress=1-d.miniContactTime/(d.miniContactDuration||.48);
@@ -1468,7 +1468,7 @@ function aiMove(p,x,z,speed,dt){
  p.position.z=THREE.MathUtils.clamp(p.position.z+vz*step*miniStatFactor(p,'pace'),-51,51);
  p.rotation.y=Math.atan2(-vx,-vz);
 }
-function aiNearest(team,target){let best=null,dist=Infinity;for(const p of team){const d=Math.hypot(p.position.x-target.x,p.position.z-target.z);if(d<dist){dist=d;best=p}}return best}
+function aiNearest(team,target){let best=null,dist=Infinity;for(const p of team){if(!p.visible||expelledPlayers.has(p))continue;const d=Math.hypot(p.position.x-target.x,p.position.z-target.z);if(d<dist){dist=d;best=p}}return best}
 /* Corridas ofensivas e tabelas com espaço e risco de passe. */
 function miniAttackRun(p,team,opponents,home,carrier){
  const forward=team===blueRoster?-1:1;
@@ -1554,7 +1554,7 @@ function miniDefensiveTarget(p,team,opponents,home,pressing){
  return {x:THREE.MathUtils.clamp(x,-30,30),z:THREE.MathUtils.clamp(z,-46,46)};
 }
 function miniInterceptPass(dt){
- if(attached||aiPossessor||restartState||penaltyKick||cooldown>0||velocity.length()<3)return;
+ if(attached||aiPossessor||restartState||penaltyKick||cooldown>0||ball.position.y>1.05||velocity.length()<3)return;
  const team=lastTouch==='blue'?foes:blueRoster;
  let chosen=null,score=Infinity;
  const horizon=.18;
@@ -1662,7 +1662,7 @@ function aiPlay(dt){
   }
  }
  // Disputa pela bola solta, com posse física e cooldown para evitar trocas instantâneas.
- if(!attached&&!aiPossessor&&cooldown<=0&&velocity.length()<22){
+ if(!attached&&!aiPossessor&&cooldown<=0&&ball.position.y<1.05&&velocity.length()<22){
   const red=aiNearest(foes,ball.position),blue=aiNearest(teammates,ball.position);
   const rd=red?aiDist(red,ball):Infinity,bd=blue?aiDist(blue,ball):Infinity;
   if(rd<1.4&&rd<bd+.25){aiPossessor=red;lastTouch='red';velocity.set(0,0,0);shotActive=false;aiDecisionClock=.35}
@@ -2012,8 +2012,8 @@ function checkRulesOut(){
  if(restartState)return;
  const x=ball.position.x,z=ball.position.z;
  if(Math.abs(z)>=52.5){
-  if(penaltyKick){const scored=Math.abs(x)<=4;showRule(scored?'GOL DE PÊNALTI!':'PÊNALTI PARA FORA!',2);penaltyKick=null;if(scored){scores[z<0?0:1]++;scoreEl.textContent=scores.join(' × ')}kickoff();return;}
-  if(Math.abs(x)<=4){
+  if(penaltyKick){const scored=Math.abs(x)<=4&&ball.position.y<2.44;showRule(scored?'GOL DE PÊNALTI!':'PÊNALTI PARA FORA!',2);penaltyKick=null;if(scored){scores[z<0?0:1]++;scoreEl.textContent=scores.join(' × ')}kickoff();return;}
+  if(Math.abs(x)<=4&&ball.position.y<2.44){
    startGoalReview(x,z);return;
   }
   // Equipe azul ataca o gol negativo; última posse determina escanteio/tiro de meta.
@@ -2134,7 +2134,7 @@ function kick(power,isShot=false){
  const len=Math.hypot(dx,dz)||1;
  if(penaltyKick&&isShot)power=Math.min(power,44);
  const effectivePower=power*miniStatFactor(controlledPlayer,isShot?'shooting':'passing');
- velocity.set(dx/len*effectivePower,0,dz/len*effectivePower);ballSpin=isShot?THREE.MathUtils.clamp((analog?analog.x:0)*.85,-.85,.85):0;ballBounce=isShot?Math.min(.32,power*.005):.05;
+ velocity.set(dx/len*effectivePower,0,dz/len*effectivePower);ballSpin=isShot?THREE.MathUtils.clamp((analog?analog.x:0)*.85,-.85,.85):0;ballBounce=isShot?Math.min(5.5,2+power*.065):0;
  if(penaltyKick&&isShot){penaltyKick.taken=true;}
  shotActive=isShot;lastTouch='blue';lastKickWasPass=!isShot;attached=false;cooldown=.55;controlledPlayer.userData.kickTime=.3;
 }
@@ -2700,6 +2700,9 @@ miniKitOverlay.querySelector('#miniKitConfirm').onclick=()=>{
 document.getElementById('fcCamera').onchange=()=>document.getElementById('cameraMode').click();
 document.getElementById('fcVar').onchange=e=>document.getElementById('varEnabled').checked=e.target.checked;
 
+let miniPerfFrames=0,miniPerfStart=0,miniPerfRatio=Math.min(devicePixelRatio,1.25),miniPerfGood=0;
+function miniAdaptiveQuality(now){if(!miniPerfStart){miniPerfStart=now;return;}miniPerfFrames++;const span=now-miniPerfStart;if(span<2500)return;const fps=miniPerfFrames*1000/span;miniPerfStart=now;miniPerfFrames=0;let next=miniPerfRatio;if(fps<28){next=Math.max(.65,miniPerfRatio-.1);miniPerfGood=0;}else if(fps>53){if(++miniPerfGood>=3){next=Math.min(devicePixelRatio,1.25,miniPerfRatio+.05);miniPerfGood=0;}}else miniPerfGood=0;if(Math.abs(next-miniPerfRatio)>.01){miniPerfRatio=next;renderer.setPixelRatio(next);}}
+function miniSeparatePlayers(dt){if(restartState||penaltyKick)return;const actors=[...blueRoster,...foes].filter(p=>p.visible&&!expelledPlayers.has(p));for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){const a=actors[i].position,b=actors[j].position;let x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z);if(d>=.85)continue;if(d<.001){x=1;z=0;d=1;}const push=Math.min(.12,Math.max(0,.85-Math.min(d,.85))*.5)*Math.min(1,dt*60);a.x=THREE.MathUtils.clamp(a.x-x/d*push,-33,33);b.x=THREE.MathUtils.clamp(b.x+x/d*push,-33,33);a.z=THREE.MathUtils.clamp(a.z-z/d*push,-51,51);b.z=THREE.MathUtils.clamp(b.z+z/d*push,-51,51);}}
 function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.05);last=now;if(fcMenuActive){fcAnimate(dt);return}if(arrival.active){updateArrival(dt);return}if(walkout.active){updateWalkout(dt);return}if(gamePaused){renderer.render(scene,camera);return}if(miniGoalStep(dt))return;if(advanceGoalReview(dt)){renderer.render(scene,camera);return}elapsed+=dt;miniSkillCooldown=Math.max(0,miniSkillCooldown-dt);medicalTick(dt);trainingStep(dt);weatherUpdate(dt,elapsed);if(restartTimer>0){restartTimer=Math.max(0,restartTimer-dt);if(restartTimer===0)resumeRule()}cooldown=Math.max(0,cooldown-dt);bannerTime-=dt;if(chargingShot)powerFill.style.height=(Math.min(1,(performance.now()-chargeStart)/1500)*100)+'%';if(bannerTime<=0)banner.textContent='';let dx=input.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=input.z+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(dx,dz);if(len>.05&&!restartState&&!(attached&&controlledPlayer.userData.miniSkillTime>0)){dx/=len;dz/=len;// Analógico relativo à câmera: direita/cima da tela, não aos eixos do campo.
 const m=camera.matrixWorld.elements;
 let rx=m[0],rz=m[2],ux=m[4],uz=m[6];
@@ -2717,8 +2720,8 @@ controlledPlayer.rotation.y=Math.atan2(-moveX,-moveZ)}if(attached){shotActive=fa
  const sd=controlledPlayer.userData,skillP=sd.miniSkillTime>0?1-sd.miniSkillTime/(sd.miniSkillDuration||.55):0;
  const sway=sd.miniSkillTime>0?Math.sin(skillP*Math.PI*2)*.45:0;
  const yaw=controlledPlayer.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
- const reach=touch+(sprintHeld&&len>.05?.35:0);
+ const reach=touch+(len>.05?(sprintHeld?.35:.08)+Math.sin(sd.phase*2)*.09:0);
  ball.position.set(controlledPlayer.position.x+fx*reach+Math.cos(yaw)*sway,.37,controlledPlayer.position.z+fz*reach-Math.sin(yaw)*sway);
-}else if(!restartState&&!aiPossessor){if(shotActive&&Math.abs(ballSpin)>.01){const turn=ballSpin*dt*.35;const vx=velocity.x,vz=velocity.z;velocity.x=vx*Math.cos(turn)-vz*Math.sin(turn);velocity.z=vx*Math.sin(turn)+vz*Math.cos(turn);ballSpin*=Math.exp(-dt*1.2);}velocity.x+=weather.wind*dt*.012;ball.position.addScaledVector(velocity,dt);ballBounce=Math.max(0,ballBounce-dt*.30);ball.position.y=.37+Math.abs(Math.sin(elapsed*18))*ballBounce;ball.rotation.x+=velocity.z*dt/.37;ball.rotation.z-=velocity.x*dt/.37;velocity.multiplyScalar(Math.exp(-(shotActive?.24:1.25)*(1-weather.wetness*.3+weather.snow*.25)*dt));if(!aiPossessor&&Math.hypot(ball.position.x-controlledPlayer.position.x,ball.position.z-controlledPlayer.position.z)<1.3&&cooldown===0&&velocity.length()<(8+miniAthleteAttribute(controlledPlayer,'dribbling')*.065)&&!penaltyKick){attached=true;lastTouch='blue'}if(velocity.length()<2||attached)shotActive=false;}aiPlay(dt);updateControlMode();animateKeepers(dt);checkRulesOut();if(penaltyKick&&penaltyKick.taken&&!restartState&&velocity.length()<2){showRule('PÊNALTI DEFENDIDO!',1.8);kickoff();}const sec=Math.floor(elapsed*4);if(clockEl.dataset.sec!==String(sec)){clockEl.dataset.sec=String(sec);clockEl.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}selectionRing.position.set(controlledPlayer.position.x,.085,controlledPlayer.position.z);selectionTriangle.position.set(controlledPlayer.position.x,3.6,controlledPlayer.position.z);updateAim();drawRadar(dt);animatePlayers(dt);animateStadium(dt);updateBroadcastCamera(dt);updateMiniBroadcast();miniRecordReplay(dt);miniAnimateMascot(dt);renderer.render(scene,camera)}window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();arrivalCamera.aspect=innerWidth/innerHeight;arrivalCamera.updateProjectionMatrix();walkoutCamera.aspect=innerWidth/innerHeight;walkoutCamera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);fcCam.aspect=innerWidth/innerHeight;fcCam.updateProjectionMatrix();fcRenderer.setSize(innerWidth,innerHeight)});kickoff();updateRuleHud();updateControlMode();camera.position.set(80,54,0);smoothCameraLook.set(0,0,0);camera.lookAt(smoothCameraLook);requestAnimationFrame(tick);
+}else if(!restartState&&!aiPossessor){if(shotActive&&Math.abs(ballSpin)>.01){const turn=ballSpin*dt*.35;const vx=velocity.x,vz=velocity.z;velocity.x=vx*Math.cos(turn)-vz*Math.sin(turn);velocity.z=vx*Math.sin(turn)+vz*Math.cos(turn);ballSpin*=Math.exp(-dt*1.2);}velocity.x+=weather.wind*dt*.012;ball.position.addScaledVector(velocity,dt);if(ballBounce!==0||ball.position.y>.371){ballBounce-=9.81*dt;ball.position.y+=ballBounce*dt;if(ball.position.y<=.37){ball.position.y=.37;ballBounce=Math.abs(ballBounce)>1.4?-ballBounce*.42:0;}}else{ball.position.y=.37;}ball.rotation.x+=velocity.z*dt/.37;ball.rotation.z-=velocity.x*dt/.37;velocity.multiplyScalar(Math.exp(-(shotActive?.24:1.25)*(1-weather.wetness*.3+weather.snow*.25)*dt));if(!aiPossessor&&Math.hypot(ball.position.x-controlledPlayer.position.x,ball.position.z-controlledPlayer.position.z)<1.3&&ball.position.y<.95&&cooldown===0&&velocity.length()<(8+miniAthleteAttribute(controlledPlayer,'dribbling')*.065)&&!penaltyKick){attached=true;lastTouch='blue'}if(velocity.length()<2||attached)shotActive=false;}aiPlay(dt);miniSeparatePlayers(dt);updateControlMode();animateKeepers(dt);checkRulesOut();if(penaltyKick&&penaltyKick.taken&&!restartState&&velocity.length()<2){showRule('PÊNALTI DEFENDIDO!',1.8);kickoff();}const sec=Math.floor(elapsed*4);if(clockEl.dataset.sec!==String(sec)){clockEl.dataset.sec=String(sec);clockEl.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}selectionRing.position.set(controlledPlayer.position.x,.085,controlledPlayer.position.z);selectionTriangle.position.set(controlledPlayer.position.x,3.6,controlledPlayer.position.z);updateAim();drawRadar(dt);animatePlayers(dt);animateStadium(dt);updateBroadcastCamera(dt);updateMiniBroadcast();miniRecordReplay(dt);miniAnimateMascot(dt);miniAdaptiveQuality(now);renderer.render(scene,camera)}window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();arrivalCamera.aspect=innerWidth/innerHeight;arrivalCamera.updateProjectionMatrix();walkoutCamera.aspect=innerWidth/innerHeight;walkoutCamera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);fcCam.aspect=innerWidth/innerHeight;fcCam.updateProjectionMatrix();fcRenderer.setSize(innerWidth,innerHeight)});kickoff();updateRuleHud();updateControlMode();camera.position.set(80,54,0);smoothCameraLook.set(0,0,0);camera.lookAt(smoothCameraLook);requestAnimationFrame(tick);
 </script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=37").catch(console.warn))}</script><script src="src/press-conference.js"></script><script src="src/signing-presentation.js"></script><script src="src/career-market.js"></script>
 <script id="mini-boot-init">(function(){function showHome(){const root=document.getElementById('fcMenu');if(!root)return;root.hidden=false;document.body.classList.add('fc-menu-open');root.querySelectorAll('.fcScreen').forEach(el=>{el.classList.remove('fcOpen');el.style.setProperty('display','none','important')});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showHome,{once:true});else showHome();})();</script></body></html>
