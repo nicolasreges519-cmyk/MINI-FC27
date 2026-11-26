@@ -870,6 +870,23 @@ body>canvas:first-child{position:fixed!important;inset:0!important;z-index:0!imp
  #fcMenu .fcNav{width:49vw!important;min-width:0!important;flex-basis:49vw!important}
  #fcMenu .miniHeroPanel{max-width:43vw!important}
 }
+</style><style id="mini-cinematic-home">
+#fcMenu:not([hidden])::before{background:linear-gradient(90deg,#05090ff5 0%,#05090fe0 28%,#05090f85 56%,#05090f10 100%),linear-gradient(0deg,#03070ddd,transparent 40%)!important}
+#fcMenu .fcBrand span{color:#baff83!important}
+#fcMenu .fcBadge{border:1px solid #a7ffc338!important;background:#0a171dbb!important;color:#c1d9cd!important}
+#fcMenu .fcNav{width:28vw!important;flex-basis:28vw!important;min-width:155px!important;gap:5px!important}
+#fcMenu .fcOption{border-left:2px solid transparent!important;min-height:35px!important;padding:9px 12px!important;letter-spacing:.65px!important;font-size:clamp(11px,1.35vw,19px)!important}
+#fcMenu .fcOption.fcSelected{border-left:3px solid #baff83!important;background:linear-gradient(90deg,#8fff7930,transparent)!important;transform:none!important}
+#fcMenu .fcOption.fcSelected::after{display:none!important}
+#fcMenu .miniHeroPanel{max-width:36vw!important;flex-basis:36vw!important;transform:none!important}
+#fcMenu .miniHeroPanel h1{font-size:clamp(23px,4vw,58px)!important;letter-spacing:-1px;font-style:italic;line-height:1}
+#fcMenu .miniHeroMark{color:#baff83!important}
+#fcMenu #miniHeroEnter{background:#baff83!important;color:#0a1510!important;border-radius:3px!important}
+#fcMenu .miniHeroDots{display:none!important}
+#fcModelStatus{display:none!important}
+#fcMenu .fcSceneLabel{background:#07120dbb!important;color:#baff83!important;border-color:#baff8340!important}
+@media(max-height:450px) and (orientation:landscape){#fcMenu .fcOption{min-height:27px!important;padding:4px 8px!important}#fcMenu .fcNav{gap:2px!important}#fcMenu .miniHeroPanel h1{font-size:clamp(20px,3.5vw,38px)!important}}
+@media(orientation:portrait){#fcMenu .fcNav{width:90vw!important;flex-basis:auto!important}#fcMenu .miniHeroPanel{max-width:88vw!important;flex-basis:auto!important}}
 </style></head><body><div id="hud">AZU <span id="score">0 × 0</span> VER <span id="clock">00:00</span></div><div id="tip">MINI FC27 · WASD/setas para mover · Espaço para chutar · E para passar</div><button id="cameraMode" aria-label="Alternar câmera">📺 CÂMERA: TV</button><button id="restart">Reiniciar</button><div id="ruleHud" style="position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:10;background:#071a2dcc;color:white;padding:5px 10px;border-radius:9px;font-size:12px;white-space:nowrap;pointer-events:none">🟨 0 · 🟥 0</div><div id="banner"></div><canvas id="miniMap" width="240" height="136" aria-label="Minimapa do campo"></canvas><div id="joy"><div id="stick"></div></div><div id="buttons"><button id="switchPlayer" aria-label="Trocar jogador">TROCAR</button><button id="tackle" style="background:#b94d25;color:white;border-radius:50%;width:68px;height:68px;touch-action:none">CARRINHO</button><button id="pass">Passe</button><button id="lob">Lançam.</button><button id="shoot">Chute</button><button id="sprint">Acelerar</button></div><button id="pauseGame" aria-label="Pausar partida">Ⅱ</button><div id="pauseOverlay"><div class="pausePanel"><h2>PARTIDA PAUSADA</h2><div style="font-size:13px;margin-top:14px;text-align:left"><label for="weatherChoice">CLIMA</label><select id="weatherChoice" style="width:100%;padding:9px;margin:5px 0;background:#111936;color:white"><option value="auto">Automático</option><option value="sun">Ensolarado</option><option value="cloud">Nublado</option><option value="rain">Chuvoso</option><option value="snow">Neve</option><option value="random">Aleatório</option></select><label for="timeChoice">HORÁRIO</label><select id="timeChoice" style="width:100%;padding:9px;margin:5px 0;background:#111936;color:white"><option value="day">Tarde</option><option value="morning">Manhã</option><option value="dusk">Entardecer</option><option value="night">Noite</option></select><div id="weatherStatus" style="margin-top:5px;color:#c8dbea">Ensolarado · gramado seco</div></div><button id="resumeGame">Continuar partida</button></div></div><div id="error"></div><div id="arrivalHud" style="display:none;position:fixed;inset:0;z-index:11;pointer-events:none;background:linear-gradient(transparent 60%,#07101e99);color:white"><div style="position:absolute;left:5%;bottom:8%;font-size:clamp(17px,3vw,30px);font-weight:bold">MINI FC27 · CHEGADA AO ESTÁDIO<div id="arrivalCaption" style="font-size:14px;font-weight:normal;margin-top:8px">O ônibus da equipe se aproxima do estádio</div></div><button id="arrivalSkip" style="position:absolute;right:3%;top:5%;pointer-events:auto;width:auto;height:auto;padding:10px 16px;border-radius:8px">Pular ▶</button></div>
 <div id="walkoutHud" style="display:none;position:fixed;inset:0;z-index:12;pointer-events:none;background:linear-gradient(transparent 60%,#07101e99)"><div id="walkoutCaption" style="position:absolute;bottom:8%;left:5%;font-weight:bold">Entrada dos jogadores</div><button id="walkoutSkip" style="position:absolute;top:5%;right:3%;pointer-events:auto;padding:10px;border-radius:8px">Pular ▶</button></div>
 <div id="medicalStatus" style="display:none" aria-live="polite"></div><button id="medicalRecover" type="button" hidden>Recuperar elenco</button>
@@ -886,7 +903,7 @@ body>canvas:first-child{position:fixed!important;inset:0!important;z-index:0!imp
     <button class="fcOption" data-mode="tournaments">TORNEIOS <small>›</small></button>
     <button class="fcOption" data-mode="training">TREINAMENTO <small>›</small></button>
     <button class="fcOption" data-mode="settings">CONFIGURAÇÕES <small>›</small></button>
-  </nav><div class="miniHeroPanel" aria-live="polite"><div class="miniHeroMark">M<span>27</span></div><h1 id="miniHeroTitle">JOGO RÁPIDO</h1><p id="miniHeroDesc">Escolha seus clubes e entre em campo.</p><button type="button" id="miniHeroEnter">▶ ENTRAR</button><div class="miniHeroDots" aria-hidden="true">● ○ ○</div></div></div><div class="fcSceneLabel" id="fcSceneLabel">VESTIÁRIO · MINI FC27</div><div class="fcBottom">ESCOLHA SEU CAMINHO · ENTRE EM CAMPO</div>
+  </nav><div class="miniHeroPanel" aria-live="polite"><div class="miniHeroMark">M<span>27</span></div><h1 id="miniHeroTitle">JOGO RÁPIDO</h1><p id="miniHeroDesc">Escolha seus clubes e entre em campo.</p><button type="button" id="miniHeroEnter">▶ ENTRAR</button><div class="miniHeroDots" aria-hidden="true">● ○ ○</div></div></div><div class="fcSceneLabel" id="fcSceneLabel">ESTÁDIO · NOITE DE JOGO</div><div class="fcBottom">TEMPORADA 2027 · O FUTEBOL COMEÇA AQUI</div>
   <section class="fcScreen" id="fcQuick" aria-label="Seleção de times do Jogo Rápido">
 <div class="miniStage" aria-hidden="true">
  <div class="miniStageWall"><div class="miniStageTriangle miniStageTriangleA"></div><div class="miniStageTriangle miniStageTriangleB"></div><div class="miniStageTriangle miniStageTriangleC"></div><div class="miniStageTriangle miniStageTriangleD"></div><div class="miniStageBeam"></div></div>
@@ -2317,10 +2334,28 @@ const fcCheekL=fcDetail(new THREE.SphereGeometry(.11,10,8),fcSkinPBR,-.18,-.1,.1
 fcCheekL.scale.set(.9,.65,.4);fcCheekR.scale.copy(fcCheekL.scale);
 const fcBreathBase=fcBody.scale.y;
 const fcVariants=[{name:'AZUL FC',kit:0x245bca,locker:0x344159},{name:'VERMELHO FC',kit:0xd83f4d,locker:0x4c2936},{name:'VERDE FC',kit:0x19a17a,locker:0x284b46},{name:'OURO FC',kit:0xd7b647,locker:0x4c4530}];
-function fcChangeVariant(){let next=Math.floor(Math.random()*(fcVariants.length-1));if(next>=fcShowroomVariant)next++;fcShowroomVariant=next;const v=fcVariants[next];fcHairStyle(next%4);fcSkinPBR.color.setHex([0xc99167,0xa86f4f,0xe1b38d,0x865c43][next%4]);fcBody.material.color.setHex(v.kit);fcShoulderL.material.color.setHex(v.kit);fcShoulderR.material.color.setHex(v.kit);fcWaist.material.color.setHex(v.kit);fcKitSleeveL.material.color.setHex(v.kit);fcKitSleeveR.material.color.setHex(v.kit);fcFill.color.setHex(v.kit);fcLockers.forEach(l=>{l.children[0].material.color.setHex(v.locker)});document.getElementById('fcSceneLabel').textContent='VESTIÁRIO · '+v.name}
+function fcChangeVariant(){let next=Math.floor(Math.random()*(fcVariants.length-1));if(next>=fcShowroomVariant)next++;fcShowroomVariant=next;const v=fcVariants[next];fcHairStyle(next%4);fcSkinPBR.color.setHex([0xc99167,0xa86f4f,0xe1b38d,0x865c43][next%4]);fcBody.material.color.setHex(v.kit);fcShoulderL.material.color.setHex(v.kit);fcShoulderR.material.color.setHex(v.kit);fcWaist.material.color.setHex(v.kit);fcKitSleeveL.material.color.setHex(v.kit);fcKitSleeveR.material.color.setHex(v.kit);fcFill.color.setHex(v.kit);fcLockers.forEach(l=>{l.children[0].material.color.setHex(v.locker)});document.getElementById('fcSceneLabel').textContent='ESTÁDIO · NOITE DE JOGO'}
 fcChangeVariant();
 // Carrega o GLB fornecido pelo usuário quando o arquivo estiver publicado em assets/.
 // O boneco anterior é mantido como fallback para evitar uma tela vazia.
+// Cinematic home: lightweight procedural night stadium, independent of match scene.
+fcScene.background=new THREE.Color(0x050b12);
+fcScene.fog=new THREE.FogExp2(0x050b12,.025);
+fcWall.visible=false;fcWindow.visible=false;fcBench.visible=false;fcLockers.forEach(o=>o.visible=false);
+fcFloor.material.color.setHex(0x173d29);
+fcFloor.scale.set(4,4,4);
+fcScene.children.forEach(o=>{if(o.isMesh&&o.geometry?.parameters?.width===.13)o.visible=false;});
+fcActor.visible=false;fcBall.visible=false;
+const cinema=new THREE.Group();fcScene.add(cinema);
+const standMat=fcMat(0x17232d),railMat=fcMat(0x33434a);
+for(let i=0;i<9;i++){const tier=new THREE.Mesh(new THREE.BoxGeometry(60,.48,1.25),standMat);tier.position.set(0,.25+i*.48,-7-i*1.1);cinema.add(tier);}
+const crowd=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.33,.16),fcMat(0x647a78),9*100);
+const seatDummy=new THREE.Object3D();for(let i=0;i<9;i++)for(let j=0;j<100;j++){seatDummy.position.set((j-50)*.53,.65+i*.48,-7-i*1.1);seatDummy.updateMatrix();crowd.setMatrixAt(i*100+j,seatDummy.matrix);crowd.setColorAt(i*100+j,new THREE.Color([0x263b40,0x8a9b9a,0x466c55,0x34404d][(i*7+j*13)%4]));}cinema.add(crowd);
+const lampMat=new THREE.MeshBasicMaterial({color:0xe6fff5});
+for(const x of [-13,4,15]){const pole=new THREE.Mesh(new THREE.BoxGeometry(.15,8,.15),railMat);pole.position.set(x,4,-13);cinema.add(pole);for(let j=0;j<5;j++){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.43,.28,.12),lampMat);lamp.position.set(x+(j-2)*.48,8,-12.9);cinema.add(lamp);}}
+const pitchLine=new THREE.MeshBasicMaterial({color:0x92b9a2});for(const x of [-7,7]){const line=new THREE.Mesh(new THREE.BoxGeometry(.055,.015,18),pitchLine);line.position.set(x,.025,-2);cinema.add(line);}
+const centerLine=new THREE.Mesh(new THREE.BoxGeometry(14,.015,.055),pitchLine);centerLine.position.set(0,.025,-3);cinema.add(centerLine);
+fcLight.color.setHex(0xc4e8ff);fcLight.intensity=1.8;fcRim.color.setHex(0x70ffb1);fcRim.intensity=1.6;
 let fcImportedPlayer=null,fcImportedMixer=null;
 const fcModelStatus=document.createElement('div');
 fcModelStatus.id='fcModelStatus';
