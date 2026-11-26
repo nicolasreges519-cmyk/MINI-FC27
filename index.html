@@ -983,7 +983,7 @@ try{
  }
 }
 let gamePaused=false,sprintHeld=false;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x82bad6);const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,300);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x42613a,2));const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(-20,35,15);scene.add(sun);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x82bad6);const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,300);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x42613a,2));const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(-20,35,15);scene.add(sun);
 
 /* MINI FC27: etapa 1 clima dinâmico — simulação e física, sem partículas pesadas */
 const weather={mode:'auto',time:'day',wetness:0,snow:0,rain:0,cloud:0,wind:0,phase:0,quality:'medium'};
@@ -1196,8 +1196,8 @@ function animateStadium(dt){
   fans.instanceMatrix.needsUpdate=true;
  }
  flags.forEach((flag,i)=>{flag.rotation.y=Math.sin(stadiumAnimClock.time*2+i)*.18});
- if(phase%12===0 && ledCanvas){ledAdIndex=(ledAdIndex+1)%ledMessages.length;ledPaint();}
-if(ledTexture){ledTexture.offset.x-=dt*.16;ledTexture.needsUpdate=true;}
+ if(phase%12===0 && ledCanvas && stadiumAnimClock.lastLedPhase!==phase){stadiumAnimClock.lastLedPhase=phase;ledAdIndex=(ledAdIndex+1)%ledMessages.length;ledPaint();}
+if(ledTexture){ledTexture.offset.x-=dt*.16;}
 }
 
 
@@ -2093,15 +2093,17 @@ function miniDoSkill(kind){
  window.miniSkillHolder=holder;
 })();
 function kick(power,isShot=false){
- aiPossessor=null;
  if(gamePaused||restartState||(training&&training.waiting))return;
  if(!attached || Math.hypot(ball.position.x-controlledPlayer.position.x,ball.position.z-controlledPlayer.position.z)>2.5)return;
+ aiPossessor=null;
  const analog=analogDirection();
+ let passTarget=null;
  if(!isShot&&!penaltyKick){
   // Impedimento simplificado: somente em passes intencionais para um companheiro à frente.
-  const mates=animatedPlayers.filter(p=>p!==player&&!p.userData.isKeeper&&p.position.z<0&&Math.abs(p.position.x-controlledPlayer.position.x)<18);
+  const aim=analog||{x:0,z:-1};
+  const mates=animatedPlayers.filter(p=>p!==controlledPlayer&&!p.userData.isKeeper&&p.userData && !foes.includes(p) && p.position.distanceTo(controlledPlayer.position)>2 && p.position.distanceTo(controlledPlayer.position)<32).map(p=>{const x=p.position.x-ball.position.x,z=p.position.z-ball.position.z,d=Math.hypot(x,z)||1;return {p,score:(x*aim.x+z*aim.z)/d-d*.008,alignment:(x*aim.x+z*aim.z)/d}}).filter(t=>t.alignment>.65).sort((a,b)=>b.score-a.score);
   const secondLastDefender=[...foes.map(f=>f.position.z),keepers[0].position.z].sort((a,b)=>a-b)[1];
-  const target=mates.sort((a,b)=>a.position.z-b.position.z)[0];
+  const target=passTarget=mates[0]?.p||null;
   if(target&&target.position.z<controlledPlayer.position.z-1&&target.position.z<secondLastDefender&&target.position.z<ball.position.z){
    offsideCount++;updateRuleHud();awardRestart('IMPEDIMENTO!',target.position.x,target.position.z,'red');return;
   }
@@ -2127,11 +2129,13 @@ function kick(power,isShot=false){
  }else{
   dx=analog?analog.x:goalDir.x;
   dz=analog?analog.z:goalDir.z;
+  if(passTarget){const tx=passTarget.position.x-ball.position.x,tz=passTarget.position.z-ball.position.z,td=Math.hypot(tx,tz)||1;dx=dx*.2+tx/td*.8;dz=dz*.2+tz/td*.8;power=THREE.MathUtils.clamp(td*1.05+9,13,32);}
  }
  const len=Math.hypot(dx,dz)||1;
+ if(penaltyKick&&isShot)power=Math.min(power,44);
  const effectivePower=power*miniStatFactor(controlledPlayer,isShot?'shooting':'passing');
  velocity.set(dx/len*effectivePower,0,dz/len*effectivePower);ballSpin=isShot?THREE.MathUtils.clamp((analog?analog.x:0)*.85,-.85,.85):0;ballBounce=isShot?Math.min(.32,power*.005):.05;
- if(penaltyKick&&isShot){power=Math.min(power,44);penaltyKick.taken=true;}
+ if(penaltyKick&&isShot){penaltyKick.taken=true;}
  shotActive=isShot;lastTouch='blue';lastKickWasPass=!isShot;attached=false;cooldown=.55;controlledPlayer.userData.kickTime=.3;
 }
 function releaseShot(e){
@@ -2712,7 +2716,9 @@ controlledPlayer.rotation.y=Math.atan2(-moveX,-moveZ)}if(attached){shotActive=fa
  const touch=1.05+(99-control)*.004;
  const sd=controlledPlayer.userData,skillP=sd.miniSkillTime>0?1-sd.miniSkillTime/(sd.miniSkillDuration||.55):0;
  const sway=sd.miniSkillTime>0?Math.sin(skillP*Math.PI*2)*.45:0;
- ball.position.set(controlledPlayer.position.x+sway,.37,controlledPlayer.position.z-touch+(sd.miniSkillTime>0?Math.sin(skillP*Math.PI)*.22:0));
-}else if(!restartState&&!aiPossessor){if(shotActive&&Math.abs(ballSpin)>.01){const turn=ballSpin*dt*.35;const vx=velocity.x,vz=velocity.z;velocity.x=vx*Math.cos(turn)-vz*Math.sin(turn);velocity.z=vx*Math.sin(turn)+vz*Math.cos(turn);ballSpin*=Math.exp(-dt*1.2);}velocity.x+=weather.wind*dt*.012;ball.position.addScaledVector(velocity,dt);ballBounce=Math.max(0,ballBounce-dt*.30);ball.position.y=.37+Math.abs(Math.sin(elapsed*18))*ballBounce;ball.rotation.x+=velocity.z*dt/.37;ball.rotation.z-=velocity.x*dt/.37;velocity.multiplyScalar(Math.exp(-(shotActive?.24:1.25)*(1-weather.wetness*.3+weather.snow*.25)*dt));if(!aiPossessor&&Math.hypot(ball.position.x-controlledPlayer.position.x,ball.position.z-controlledPlayer.position.z)<1.3&&cooldown===0&&velocity.length()<(8+miniAthleteAttribute(controlledPlayer,'dribbling')*.065)&&!penaltyKick){attached=true;lastTouch='blue'}shotActive=false;}aiPlay(dt);updateControlMode();animateKeepers(dt);checkRulesOut();if(penaltyKick&&penaltyKick.taken&&!restartState&&velocity.length()<2){showRule('PÊNALTI DEFENDIDO!',1.8);kickoff();}const sec=Math.floor(elapsed*4);clockEl.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');selectionRing.position.set(controlledPlayer.position.x,.085,controlledPlayer.position.z);selectionTriangle.position.set(controlledPlayer.position.x,3.6,controlledPlayer.position.z);updateAim();drawRadar(dt);animatePlayers(dt);animateStadium(dt);updateBroadcastCamera(dt);updateMiniBroadcast();miniRecordReplay(dt);miniAnimateMascot(dt);renderer.render(scene,camera)}window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();arrivalCamera.aspect=innerWidth/innerHeight;arrivalCamera.updateProjectionMatrix();walkoutCamera.aspect=innerWidth/innerHeight;walkoutCamera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);fcCam.aspect=innerWidth/innerHeight;fcCam.updateProjectionMatrix();fcRenderer.setSize(innerWidth,innerHeight)});kickoff();updateRuleHud();updateControlMode();camera.position.set(80,54,0);smoothCameraLook.set(0,0,0);camera.lookAt(smoothCameraLook);requestAnimationFrame(tick);
+ const yaw=controlledPlayer.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ const reach=touch+(sprintHeld&&len>.05?.35:0);
+ ball.position.set(controlledPlayer.position.x+fx*reach+Math.cos(yaw)*sway,.37,controlledPlayer.position.z+fz*reach-Math.sin(yaw)*sway);
+}else if(!restartState&&!aiPossessor){if(shotActive&&Math.abs(ballSpin)>.01){const turn=ballSpin*dt*.35;const vx=velocity.x,vz=velocity.z;velocity.x=vx*Math.cos(turn)-vz*Math.sin(turn);velocity.z=vx*Math.sin(turn)+vz*Math.cos(turn);ballSpin*=Math.exp(-dt*1.2);}velocity.x+=weather.wind*dt*.012;ball.position.addScaledVector(velocity,dt);ballBounce=Math.max(0,ballBounce-dt*.30);ball.position.y=.37+Math.abs(Math.sin(elapsed*18))*ballBounce;ball.rotation.x+=velocity.z*dt/.37;ball.rotation.z-=velocity.x*dt/.37;velocity.multiplyScalar(Math.exp(-(shotActive?.24:1.25)*(1-weather.wetness*.3+weather.snow*.25)*dt));if(!aiPossessor&&Math.hypot(ball.position.x-controlledPlayer.position.x,ball.position.z-controlledPlayer.position.z)<1.3&&cooldown===0&&velocity.length()<(8+miniAthleteAttribute(controlledPlayer,'dribbling')*.065)&&!penaltyKick){attached=true;lastTouch='blue'}if(velocity.length()<2||attached)shotActive=false;}aiPlay(dt);updateControlMode();animateKeepers(dt);checkRulesOut();if(penaltyKick&&penaltyKick.taken&&!restartState&&velocity.length()<2){showRule('PÊNALTI DEFENDIDO!',1.8);kickoff();}const sec=Math.floor(elapsed*4);if(clockEl.dataset.sec!==String(sec)){clockEl.dataset.sec=String(sec);clockEl.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}selectionRing.position.set(controlledPlayer.position.x,.085,controlledPlayer.position.z);selectionTriangle.position.set(controlledPlayer.position.x,3.6,controlledPlayer.position.z);updateAim();drawRadar(dt);animatePlayers(dt);animateStadium(dt);updateBroadcastCamera(dt);updateMiniBroadcast();miniRecordReplay(dt);miniAnimateMascot(dt);renderer.render(scene,camera)}window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();arrivalCamera.aspect=innerWidth/innerHeight;arrivalCamera.updateProjectionMatrix();walkoutCamera.aspect=innerWidth/innerHeight;walkoutCamera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);fcCam.aspect=innerWidth/innerHeight;fcCam.updateProjectionMatrix();fcRenderer.setSize(innerWidth,innerHeight)});kickoff();updateRuleHud();updateControlMode();camera.position.set(80,54,0);smoothCameraLook.set(0,0,0);camera.lookAt(smoothCameraLook);requestAnimationFrame(tick);
 </script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=37").catch(console.warn))}</script><script src="src/press-conference.js"></script><script src="src/signing-presentation.js"></script><script src="src/career-market.js"></script>
 <script id="mini-boot-init">(function(){function showHome(){const root=document.getElementById('fcMenu');if(!root)return;root.hidden=false;document.body.classList.add('fc-menu-open');root.querySelectorAll('.fcScreen').forEach(el=>{el.classList.remove('fcOpen');el.style.setProperty('display','none','important')});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showHome,{once:true});else showHome();})();</script></body></html>
