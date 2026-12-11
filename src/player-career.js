@@ -46,7 +46,7 @@ root.querySelector('#pcMatch').onclick=()=>{const rating=clamp((state.overall-60
 root.querySelector('#pcInterview').onclick=()=>{const q=dialogue();modal('ENTREVISTA COM A IMPRENSA','<p>'+safe(q)+'</p><div id="pcAnswers"></div>',[{label:'AGRADECER AO TIME',primary:true,run:()=>{state.morale=clamp(state.morale+4,0,100);feedItem('Entrevista: '+state.name destacou o trabalho coletivo.');save();render()}},{label:'FALAR SOBRE METAS',run:()=>{state.morale=clamp(state.morale+2,0,100);feedItem('Entrevista: '+state.name falou sobre seus objetivos para a temporada.');save();render()}},{label:'SAIR',run:render}])};
 }
 function open(){root.hidden=false;state=load();if(state)render();else startScreen()}
-function close(){root.hidden=true}
+function close(){root.hidden=true;const menu=document.getElementById('fcMenu');if(menu){menu.hidden=false;document.body.classList.add('fc-menu-open')}}
 window.miniPlayerCareerOpen=open;
 window.miniPlayerCareerReset=()=>{if(confirm('Apagar a carreira salva neste aparelho?')){localStorage.removeItem(KEY);state=null;render()}};
 document.addEventListener('click',e=>{const b=e.target.closest('#fcMenu .fcOption[data-mode="player"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll('#fcMenu .fcOption').forEach(x=>x.classList.toggle('fcSelected',x===b));document.getElementById('fcMenu').hidden=true;document.body.classList.remove('fc-menu-open');open()},true);
