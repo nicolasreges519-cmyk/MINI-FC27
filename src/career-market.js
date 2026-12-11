@@ -154,4 +154,6 @@ window.miniCareerPressMatch=(context)=>{
  return window.miniPressMatchInterview?.(context,apply)||false;
 };
 window.miniCareerRosterFor=club=>state?.rosters?.[club]||null;
+window.miniAvailableClubs=()=>fcClubs.map(c=>({name:c.name,league:c.league,color:c.color,rosterCount:(state?.rosters?.[c.name]||c.roster||[]).length}));
+window.miniManagerCareerSnapshot=()=>state?({club:state.club,season:state.season,transferBudget:state.transferBudget,wageBudget:state.wageBudget,history:[...state.history]}):null;
 })();
