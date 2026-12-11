@@ -42,6 +42,15 @@ func _build_pitch() -> void:
 	field.position.y = -0.12
 	add_child(field)
 
+	var pitch_body := StaticBody3D.new()
+	pitch_body.position.y = -0.12
+	var pitch_shape := BoxShape3D.new()
+	pitch_shape.size = Vector3(105.0, 0.2, 68.0)
+	var pitch_collision := CollisionShape3D.new()
+	pitch_collision.shape = pitch_shape
+	pitch_body.add_child(pitch_collision)
+	add_child(pitch_body)
+
 	_add_line(Vector3(0, 0.01, 0), Vector3(0.12, 0.03, 68), Color.WHITE)
 	_add_line(Vector3(-52.5, 0.01, 0), Vector3(0.12, 0.03, 68), Color.WHITE)
 	_add_line(Vector3(52.5, 0.01, 0), Vector3(0.12, 0.03, 68), Color.WHITE)
