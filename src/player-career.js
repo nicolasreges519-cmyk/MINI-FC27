@@ -43,7 +43,23 @@ root.querySelector('#pcExit').onclick=close;const feed=root.querySelector('#pcFe
 root.querySelector('#pcTrain').onclick=()=>{if(state.fitness<18)return alert('Você precisa descansar antes de treinar novamente.');state.fitness-=18;state.training++;state.overall=clamp(state.overall+(Math.random()<.72?1:0),40,state.potential);state.morale=clamp(state.morale+2,0,100);feedItem('Treino concluído: '+state.name+' trabalhou fundamentos e evolução técnica. Geral: '+state.overall+'.');save();render()};
 root.querySelector('#pcRest').onclick=()=>{state.fitness=clamp(state.fitness+28,0,100);state.morale=clamp(state.morale+3,0,100);feedItem('Dia de recuperação: condicionamento e moral melhoraram.');save();render()};
 root.querySelector('#pcMatch').onclick=()=>{const rating=clamp((state.overall-60)/15+(state.fitness-65)/45+(Math.random()-.35)*2,-2,3);const played=rating>-.9;state.week++;state.fitness=clamp(state.fitness-15,20,100);if(played){state.appearances++;state.form=clamp(state.form+(rating>1?1:rating<-.4?-1:0),-5,5);if(Math.random()<clamp(.12+rating*.1,0,.65)){state.goals++;feedItem('NOTÍCIA: '+state.name+' marcou e ganhou destaque entre os torcedores.')}else if(Math.random()<.18){state.assists++;feedItem('NOTÍCIA: '+state.name+' deu uma assistência importante.')}else feedItem('Pós-jogo: '+state.name+' participou da partida. Avaliação interna: '+(rating>1?'boa':rating<-.4?'abaixo do esperado':'regular')+'.')}else{state.morale=clamp(state.morale-2,0,100);feedItem('NOTÍCIA: '+state.name+' ficou no banco e terá de buscar espaço nos próximos treinos.')}state.morale=clamp(state.morale+(rating>1?3:-1),0,100);save();modal('Resumo da partida','<p>'+safe(state.name)+(played?' entrou em campo.':' não foi utilizado.')+'</p><p>Desempenho: '+(rating>1?'muito bom':rating>0?'regular':'precisa melhorar')+'.</p><p class="pc-muted">Esta é uma simulação textual de carreira; a partida 3D ainda não está ligada a este resultado.</p>',[{label:'CONTINUAR',primary:true,run:render}])};
-root.querySelector('#pcInterview').onclick=()=>{const q=dialogue();modal('ENTREVISTA COM A IMPRENSA','<p>'+safe(q)+'</p><div id="pcAnswers"></div>',[{label:'AGRADECER AO TIME',primary:true,run:()=>{state.morale=clamp(state.morale+4,0,100);feedItem('Entrevista: '+state.name destacou o trabalho coletivo.');save();render()}},{label:'FALAR SOBRE METAS',run:()=>{state.morale=clamp(state.morale+2,0,100);feedItem('Entrevista: '+state.name falou sobre seus objetivos para a temporada.');save();render()}},{label:'SAIR',run:render}])};
+root.querySelector('#pcInterview').onclick=()=>{
+ const q=dialogue();
+ const actions=[
+  {label:'AGRADECER AO TIME',primary:true,run:()=>{
+   state.morale=clamp(state.morale+4,0,100);
+   feedItem('Entrevista: '+state.name+' destacou o trabalho coletivo.');
+   save();render();
+  }},
+  {label:'FALAR SOBRE METAS',run:()=>{
+   state.morale=clamp(state.morale+2,0,100);
+   feedItem('Entrevista: '+state.name+' falou sobre seus objetivos para a temporada.');
+   save();render();
+  }},
+  {label:'SAIR',run:render}
+ ];
+ modal('ENTREVISTA COM A IMPRENSA','<p>'+safe(q)+'</p><div id="pcAnswers"></div>',actions);
+};
 }
 function open(){root.hidden=false;state=load();if(state)render();else startScreen()}
 function close(){root.hidden=true;const menu=document.getElementById('fcMenu');if(menu){menu.hidden=false;document.body.classList.add('fc-menu-open')}}
