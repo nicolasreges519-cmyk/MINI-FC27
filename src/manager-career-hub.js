@@ -5,7 +5,7 @@ const KEY='mini-fc27-manager-season-v1',BASE='mini-fc27-manager-v1';
 const $=(tag,attrs={},html='')=>{const e=document.createElement(tag);Object.assign(e,attrs);if(html)e.innerHTML=html;return e};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-let data=null,tab='home',originalOpen=null;
+let data=null,tab='home',originalOpen=null,returnAfterPress=false;
 const root=$('section',{id:'miniManagerHub',hidden:true});
 root.style.cssText='position:fixed;inset:0;z-index:13000;background:radial-gradient(ellipse at 75% 0,#273e54,#07111e 70%);color:#f4f7fb;font:14px Arial,sans-serif;overflow:auto;padding:clamp(10px,2.5vw,26px);box-sizing:border-box';
 document.body.append(root);
@@ -54,12 +54,12 @@ const sim=root.querySelector('#mhSim');if(sim)sim.onclick=simulateRound;
 const market=root.querySelector('#mhMarket');if(market)market.onclick=()=>{root.hidden=true;originalOpen?.()};
 const tactics=root.querySelector('#mhSaveTactics');if(tactics)tactics.onclick=()=>{data.formation=root.querySelector('#mhFormation').value;data.tactic=root.querySelector('#mhTactic').value;addNews('Comissão técnica definiu o esquema '+data.formation+' com estilo '+data.tactic+'.');save();render()};
 const train=root.querySelector('#mhTrain');if(train)train.onclick=()=>{data.morale=clamp(data.morale+5,0,100);addNews('Treino coletivo concluído. A moral do elenco aumentou.');save();render()};
-const press=root.querySelector('#mhPress');if(press)press.onclick=()=>{const f=data.fixtures.filter(x=>x.played&&(x.home===data.club||x.away===data.club)).at(-1);if(!f)return alert('Jogue uma rodada antes da coletiva pós-jogo.');root.hidden=true;const ok=window.miniCareerPressMatch?.({type:'post',home:data.club,away:f.home===data.club?f.away:f.home,goalsHome:f.home===data.club?f.gh:f.ga,goalsAway:f.home===data.club?f.ga:f.gh});if(!ok){root.hidden=false;alert('Coletiva indisponível neste momento.')}};
+const press=root.querySelector('#mhPress');if(press)press.onclick=()=>{const f=data.fixtures.filter(x=>x.played&&(x.home===data.club||x.away===data.club)).at(-1);if(!f)return alert('Jogue uma rodada antes da coletiva pós-jogo.');root.hidden=true;returnAfterPress=true;const ok=window.miniCareerPressMatch?.({type:'post',home:data.club,away:f.home===data.club?f.away:f.home,goalsHome:f.home===data.club?f.gh:f.ga,goalsAway:f.home===data.club?f.ga:f.gh});if(!ok){root.hidden=false;alert('Coletiva indisponível neste momento.')}};
 }
 function open(){originalOpen?.();const m=manager();if(!m?.club){return}ensureData(m);root.hidden=false;tab='home';render();document.getElementById('miniCareerMarket')?.setAttribute('hidden','')}
 originalOpen=window.miniCareerOpen;
 if(originalOpen)window.miniCareerOpen=open;
 document.addEventListener('click',e=>{if(e.target?.id==='careerExit'&&!root.hidden){e.preventDefault();e.stopImmediatePropagation();document.getElementById('miniCareerMarket')?.setAttribute('hidden','');root.hidden=false;render()}},true);
-document.addEventListener('click',e=>{if(['pressContinue','pressSkip'].includes(e.target?.id)&&!root.hidden){root.hidden=false;render()}},true);
+document.addEventListener('click',e=>{if(returnAfterPress&&['pressContinue','pressSkip'].includes(e.target?.id)){returnAfterPress=false;root.hidden=false;render()}},true);
 window.miniManagerSeasonOpen=open;
 })();
