@@ -60,5 +60,6 @@ function open(){originalOpen?.();const m=manager();if(!m?.club){return}ensureDat
 originalOpen=window.miniCareerOpen;
 if(originalOpen)window.miniCareerOpen=open;
 document.addEventListener('click',e=>{if(e.target?.id==='careerExit'&&!root.hidden){e.preventDefault();e.stopImmediatePropagation();document.getElementById('miniCareerMarket')?.setAttribute('hidden','');root.hidden=false;render()}},true);
+document.addEventListener('click',e=>{if(['pressContinue','pressSkip'].includes(e.target?.id)&&!root.hidden){root.hidden=false;render()}},true);
 window.miniManagerSeasonOpen=open;
 })();
